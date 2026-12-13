@@ -263,6 +263,39 @@
       overflow-y: auto;
       margin-top: 12px;
     }
+
+    .hero-illustration {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: radial-gradient(circle at 20% 50%, rgba(59, 130, 246, 0.14), rgba(16, 185, 129, 0.05) 60%, transparent);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+
+    .hero-illustration svg.scale-art {
+      width: 128px;
+      height: 128px;
+      flex-shrink: 0;
+    }
+
+    .ble-wave {
+      opacity: 0.25;
+      transition: opacity 0.3s;
+    }
+
+    .ble-active .ble-wave {
+      animation: pulseWave 1.6s ease-in-out infinite;
+    }
+
+    .ble-active .ble-wave-2 { animation-delay: 0.3s; }
+    .ble-active .ble-wave-3 { animation-delay: 0.6s; }
+
+    @keyframes pulseWave {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -277,6 +310,47 @@
         <span id="statusBadge" class="badge">BLE: Listo</span>
       </div>
     </header>
+
+    <!-- Ilustración interactiva de la balanza -->
+    <section id="heroCard" class="hero-illustration">
+      <svg class="scale-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Ilustración Mi Body Composition Scale 2">
+        <defs>
+          <linearGradient id="scaleBody" x1="20" y1="20" x2="140" y2="140" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f8fafc" />
+            <stop offset="100%" stop-color="#cbd5e1" />
+          </linearGradient>
+          <radialGradient id="padGrad" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#e2e8f0" />
+            <stop offset="100%" stop-color="#94a3b8" />
+          </radialGradient>
+        </defs>
+        <!-- Sombra -->
+        <rect x="24" y="28" width="112" height="112" rx="22" fill="#000" opacity="0.35" />
+        <!-- Cuerpo de la balanza -->
+        <rect x="20" y="22" width="120" height="120" rx="22" fill="url(#scaleBody)" stroke="#475569" stroke-width="2" />
+        <!-- 4 electrodos metálicos BIA -->
+        <circle cx="52" cy="54" r="13" fill="url(#padGrad)" stroke="#64748b" stroke-width="1.5" />
+        <circle cx="108" cy="54" r="13" fill="url(#padGrad)" stroke="#64748b" stroke-width="1.5" />
+        <circle cx="52" cy="110" r="13" fill="url(#padGrad)" stroke="#64748b" stroke-width="1.5" />
+        <circle cx="108" cy="110" r="13" fill="url(#padGrad)" stroke="#64748b" stroke-width="1.5" />
+        <!-- Display LED superior -->
+        <rect x="52" y="31" width="56" height="17" rx="5" fill="#0f172a" />
+        <text id="scaleSvgWeight" x="80" y="43" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">--.- kg</text>
+        <!-- Logo central sutil -->
+        <circle cx="80" cy="82" r="9" fill="#cbd5e1" opacity="0.7" />
+        <path d="M77 77v10l5-3.2-5-3.6 5-3.2-5 3.6" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Ondas Bluetooth -->
+        <path class="ble-wave ble-wave-1" d="M144 68c4 4 4 20 0 24" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" />
+        <path class="ble-wave ble-wave-2" d="M150 62c6 7 6 29 0 36" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" />
+        <path class="ble-wave ble-wave-3" d="M156 56c8 10 8 38 0 48" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+      <div>
+        <h2 style="font-size:1.05rem; margin-bottom:4px;">Tu balanza conectada directo a la web</h2>
+        <p style="font-size:0.86rem; color:var(--muted); max-width:620px;">
+          Subite descalzo para que los 4 electrodos midan peso e impedancia bioeléctrica. El display de arriba muestra tu último peso registrado y las ondas se animan mientras captura por Bluetooth.
+        </p>
+      </div>
+    </section>
 
     <div class="grid-2">
       <!-- Conexión Bluetooth -->
@@ -456,6 +530,11 @@
       const badge = $("statusBadge");
       badge.textContent = "BLE: " + text;
       badge.className = "badge " + cls;
+      const hero = $("heroCard");
+      if (hero) {
+        if (cls === "listening" || cls === "ok") hero.classList.add("ble-active");
+        else hero.classList.remove("ble-active");
+      }
     }
 
     function setSyncStatus(text, cls = "") {
@@ -751,6 +830,10 @@
       }
 
       renderChart(records);
+      const svgW = $("scaleSvgWeight");
+      if (svgW) {
+        svgW.textContent = records.length ? `${records[0].weightKg.toFixed(1)} kg` : "--.- kg";
+      }
     }
 
     window.deleteRecord = function (id) {
