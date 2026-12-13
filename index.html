@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Scale 2 — Monitor BLE &amp; Sync</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #1a2333;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8fa1bd;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.ok { color: var(--green); border-color: rgba(16, 185, 129, 0.35); }
+    .badge.listening { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
+    .badge.err { color: var(--red); border-color: rgba(239, 68, 68, 0.4); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    button:hover { background: #222e42; border-color: #364766; }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+
+    button.success {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #f87171;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    label.inline-check {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+
+    .live-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .metric .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .metric .val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .hint code {
+      background: var(--bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #93c5fd;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 180px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      max-height: 120px;
+      overflow-y: auto;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Mi Body Composition Scale 2 — Captura BLE &amp; Sync</h1>
+        <p>Lee tu balanza por Web Bluetooth, sincroniza en tu Gist privado y exporta para analizar con IA.</p>
+      </div>
+      <div class="badges">
+        <span id="syncBadge" class="badge">Sync: Sin token</span>
+        <span id="statusBadge" class="badge">BLE: Listo</span>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <!-- Conexión Bluetooth -->
+      <section class="card">
+        <h2>1. Conectar Balanza (Bluetooth)</h2>
+        <div class="btn-row">
+          <button id="btnScanPassive" class="primary">Escaneo pasivo BLE (MIBFS)</button>
+          <button id="btnConnectGatt">Conectar vía GATT (0x181B)</button>
+          <button id="btnStop" disabled>Detener</button>
+        </div>
+        <p class="hint">
+          <strong>Recomendado:</strong> Subite descalzo a la balanza cuando inicies la captura.<br />
+          • <em>Escaneo pasivo BLE</em> lee los anuncios directos sin emparejar (requiere activar <code>chrome://flags/#enable-experimental-web-platform-features</code> en Chrome/Edge).<br />
+          • <em>Conectar vía GATT</em> usa el selector estándar sin flags extra.
+        </p>
+        <div id="logBox" class="log">Esperando acción...</div>
+      </section>
+
+      <!-- Perfil del usuario -->
+      <section class="card">
+        <h2>2. Tu Perfil (para calcular composición)</h2>
+        <div class="form-grid">
+          <label>
+            Altura (cm)
+            <input id="heightCm" type="number" min="100" max="230" value="175" />
+          </label>
+          <label>
+            Edad (años)
+            <input id="age" type="number" min="10" max="100" value="30" />
+          </label>
+          <label>
+            Sexo biológico
+            <select id="sex">
+              <option value="male">Masculino</option>
+              <option value="female">Femenino</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="live-box">
+          <div class="metric">
+            <div class="label">Último peso</div>
+            <div id="liveWeight" class="val">-- kg</div>
+          </div>
+          <div class="metric">
+            <div class="label">Impedancia</div>
+            <div id="liveImpedance" class="val">-- Ω</div>
+          </div>
+          <div class="metric">
+            <div class="label">Grasa est.</div>
+            <div id="liveFat" class="val">-- %</div>
+          </div>
+          <div class="metric">
+            <div class="label">IMC</div>
+            <div id="liveBmi" class="val">--</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <!-- Sincronización GitHub Gist -->
+      <section class="card">
+        <h2>3. Sincronización Nube (GitHub Gist privado)</h2>
+        <div class="form-grid">
+          <label>
+            Gist ID
+            <input id="gistId" type="text" placeholder="be4f8c4523a98401b3a838a9a57f08a9" />
+          </label>
+          <label>
+            GitHub Token (scope: gist)
+            <input id="gistToken" type="password" placeholder="ghp_... o gho_..." />
+          </label>
+        </div>
+        <div style="margin-top: 10px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <label class="inline-check">
+            <input id="autoSync" type="checkbox" checked />
+            Auto-sincronizar al abrir y al pesar
+          </label>
+          <div class="btn-row">
+            <button id="btnSyncNow" class="primary">Sincronizar ahora</button>
+          </div>
+        </div>
+        <p class="hint">
+          El token se guarda únicamente en el <code>localStorage</code> de tu navegador (nunca se sube al repositorio). Ponelo una vez en cada PC donde quieras compartir tu historial.
+        </p>
+      </section>
+
+      <!-- Carga manual / prueba -->
+      <section class="card">
+        <h2>4. Registro manual o prueba rápida</h2>
+        <div class="form-grid">
+          <label>
+            Peso (kg)
+            <input id="manualWeight" type="number" step="0.05" placeholder="74.50" />
+          </label>
+          <label>
+            Impedancia (Ω, opcional)
+            <input id="manualImpedance" type="number" step="1" placeholder="510" />
+          </label>
+          <label style="justify-content: flex-end;">
+            <span>&nbsp;</span>
+            <button id="btnAddManual">Agregar registro</button>
+          </label>
+        </div>
+        <p class="hint">
+          Útil para probar la sincronización o cargar algún pesaje puntual manualmente.
+        </p>
+      </section>
+    </div>
+
+    <!-- Historial y exportación para IA -->
+    <section class="card">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <h2>5. Historial guardado (<span id="countSpan">0</span>)</h2>
+        <div class="btn-row">
+          <button id="btnCopyAi" class="success">Copiar resumen para IA</button>
+          <button id="btnExportCsv">Descargar CSV</button>
+          <button id="btnExportJson">Descargar JSON</button>
+          <button id="btnImportJson">Importar JSON</button>
+          <input id="importFile" type="file" accept=".json,application/json" style="display:none;" />
+          <button id="btnClear" class="danger">Borrar local</button>
+        </div>
+      </div>
+
+      <div id="chartBox" class="chart-box">
+        <svg id="weightChart" width="100%" height="100%" viewBox="0 0 800 160" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Peso (kg)</th>
+              <th>Impedancia (Ω)</th>
+              <th>IMC</th>
+              <th>Grasa %</th>
+              <th>Masa magra (kg)</th>
+              <th>Agua %</th>
+              <th>BMR (kcal)</th>
+              <th>Fuente</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "mi_scale_2_records_v1";
+    const PROFILE_KEY = "mi_scale_2_profile_v1";
+    const SYNC_KEY = "mi_scale_2_gist_sync_v1";
+    const DEFAULT_GIST_ID = "be4f8c4523a98401b3a838a9a57f08a9";
+    const GIST_FILENAME = "mi_scale_2_data.json";
+
+    const SEX_COEFFS = {
+      female: [-0.3332, 0.7509, 0.0196, 0.0072, 22.7193],
+      male:   [-0.3315, 0.6216, 0.0183, 0.0085, 22.5540],
+    };
+
+    let activeScan = null;
+    let gattServer = null;
+    let lastSavedSignature = "";
+
+    const $ = (id) => document.getElementById(id);
+
+    function log(msg) {
+      const box = $("logBox");
+      const time = new Date().toLocaleTimeString();
+      box.textContent = `[${time}] ${msg}\n` + box.textContent;
+    }
+
+    function setStatus(text, cls = "") {
+      const badge = $("statusBadge");
+      badge.textContent = "BLE: " + text;
+      badge.className = "badge " + cls;
+    }
+
+    function setSyncStatus(text, cls = "") {
+      const badge = $("syncBadge");
+      badge.textContent = "Sync: " + text;
+      badge.className = "badge " + cls;
+    }
+
+    function loadProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
+        if (saved.heightCm) $("heightCm").value = saved.heightCm;
+        if (saved.age) $("age").value = saved.age;
+        if (saved.sex) $("sex").value = saved.sex;
+      } catch {}
+    }
+
+    function saveProfile() {
+      const profile = {
+        heightCm: Number($("heightCm").value) || 175,
+        age: Number($("age").value) || 30,
+        sex: $("sex").value || "male",
+      };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      return profile;
+    }
+
+    function loadSyncConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SYNC_KEY) || "{}");
+        $("gistId").value = saved.gistId || DEFAULT_GIST_ID;
+        $("gistToken").value = saved.token || "";
+        $("autoSync").checked = saved.autoSync !== false;
+      } catch {
+        $("gistId").value = DEFAULT_GIST_ID;
+      }
+      updateSyncBadgeInitial();
+    }
+
+    function saveSyncConfig() {
+      const cfg = {
+        gistId: ($("gistId").value || DEFAULT_GIST_ID).trim(),
+        token: $("gistToken").value.trim(),
+        autoSync: $("autoSync").checked,
+      };
+      localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+      updateSyncBadgeInitial();
+      return cfg;
+    }
+
+    function updateSyncBadgeInitial() {
+      const token = $("gistToken").value.trim();
+      if (!token) setSyncStatus("Sin token");
+      else setSyncStatus("Listo", "ok");
+    }
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function round1(x) { return Math.round(x * 10) / 10; }
+    function round2(x) { return Math.round(x * 100) / 100; }
+
+    function computeMetrics(weightKg, impedance, profile) {
+      const hM = profile.heightCm / 100;
+      const bmi = round1(weightKg / (hM * hM));
+      const bmr = Math.round(
+        10 * weightKg + 6.25 * profile.heightCm - 5 * profile.age + (profile.sex === "male" ? 5 : -161)
+      );
+
+      if (!impedance || impedance <= 0 || impedance === 0xfffd) {
+        return { bmi, bodyFatPct: null, leanMassKg: null, waterPct: null, bmr };
+      }
+
+      const c = SEX_COEFFS[profile.sex] || SEX_COEFFS.male;
+      const rawFat =
+        (100 * (c[0] * profile.heightCm + c[1] * weightKg + c[2] * profile.age + c[3] * impedance + c[4])) /
+        weightKg;
+      const bodyFatPct = round1(Math.max(4, Math.min(60, rawFat)));
+      const leanMassKg = round1(weightKg * (1 - bodyFatPct / 100));
+      const waterPct = round1(((leanMassKg * 0.73) / weightKg) * 100);
+
+      return { bmi, bodyFatPct, leanMassKg, waterPct, bmr };
+    }
+
+    function parseMiScalePayload(dataView) {
+      if (dataView.byteLength < 13) return null;
+      const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
+
+      const flags = bytes[1];
+      const isStabilized = Boolean(flags & (1 << 5));
+      const weightRemoved = Boolean(flags & (1 << 7));
+
+      const rawImpedance = (bytes[10] << 8) + bytes[9];
+      const impedance = rawImpedance === 0xfffd || rawImpedance === 0 ? null : rawImpedance;
+
+      const rawWeight = (bytes[12] << 8) + bytes[11];
+      const weightKg = round2(rawWeight / 200);
+
+      return { weightKg, impedance, isStabilized, weightRemoved };
+    }
+
+    function handleReading(reading, source) {
+      const profile = saveProfile();
+      const metrics = computeMetrics(reading.weightKg, reading.impedance, profile);
+
+      $("liveWeight").textContent = `${reading.weightKg.toFixed(2)} kg`;
+      $("liveImpedance").textContent = reading.impedance ? `${reading.impedance} Ω` : "-- Ω";
+      $("liveFat").textContent = metrics.bodyFatPct != null ? `${metrics.bodyFatPct} %` : "-- %";
+      $("liveBmi").textContent = `${metrics.bmi}`;
+
+      if (!reading.isStabilized || reading.weightRemoved) {
+        log(`(${source}) Leyendo: ${reading.weightKg.toFixed(2)} kg (estabilizando...)`);
+        return;
+      }
+
+      const sig = `${reading.weightKg.toFixed(2)}_${reading.impedance || 0}`;
+      if (sig === lastSavedSignature) return;
+      lastSavedSignature = sig;
+      setTimeout(() => { if (lastSavedSignature === sig) lastSavedSignature = ""; }, 15000);
+
+      addRecord(reading.weightKg, reading.impedance, source);
+      log(`(${source}) Pesaje guardado: ${reading.weightKg.toFixed(2)} kg` + (reading.impedance ? `, ${reading.impedance} Ω` : ""));
+    }
+
+    function addRecord(weightKg, impedance, source = "manual") {
+      const profile = saveProfile();
+      const metrics = computeMetrics(weightKg, impedance, profile);
+      const record = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        timestamp: new Date().toISOString(),
+        weightKg: round2(weightKg),
+        impedance: impedance || null,
+        ...metrics,
+        source,
+      };
+      const records = loadRecords();
+      records.unshift(record);
+      saveRecords(records);
+      render();
+      maybeAutoSync(true);
+    }
+
+    async function syncWithGist(pushLocalChanges = true) {
+      const cfg = saveSyncConfig();
+      if (!cfg.gistId || !cfg.token) {
+        setSyncStatus("Sin token");
+        return;
+      }
+
+      setSyncStatus("Sincronizando...", "listening");
+      try {
+        const res = await fetch(`https://api.github.com/gists/${cfg.gistId}`, {
+          headers: {
+            Authorization: `Bearer ${cfg.token}`,
+            Accept: "application/vnd.github+json",
+          },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const gist = await res.json();
+
+        let remoteData = { profile: null, records: [] };
+        const fileObj = gist.files?.[GIST_FILENAME] || Object.values(gist.files || {})[0];
+        if (fileObj && fileObj.content) {
+          try {
+            remoteData = JSON.parse(fileObj.content);
+          } catch {}
+        }
+
+        const localRecords = loadRecords();
+        const remoteRecords = Array.isArray(remoteData.records) ? remoteData.records : [];
+
+        // Unión por id para no pisar registros entre PCs
+        const map = new Map();
+        for (const r of remoteRecords) if (r && r.id) map.set(r.id, r);
+        for (const r of localRecords) if (r && r.id) map.set(r.id, r);
+
+        const merged = Array.from(map.values()).sort(
+          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        );
+
+        saveRecords(merged);
+
+        if (remoteData.profile && localRecords.length === 0) {
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(remoteData.profile));
+          loadProfile();
+        }
+        render();
+
+        const needsPush = pushLocalChanges || merged.length !== remoteRecords.length;
+        if (needsPush) {
+          const payload = { profile: saveProfile(), records: merged, updatedAt: new Date().toISOString() };
+          const patchRes = await fetch(`https://api.github.com/gists/${cfg.gistId}`, {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${cfg.token}`,
+              Accept: "application/vnd.github+json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              files: {
+                [GIST_FILENAME]: { content: JSON.stringify(payload, null, 2) },
+              },
+            }),
+          });
+          if (!patchRes.ok) throw new Error(`PATCH HTTP ${patchRes.status}`);
+        }
+
+        setSyncStatus(`OK (${merged.length})`, "ok");
+        log(`Sincronización Gist completada (${merged.length} registros).`);
+      } catch (err) {
+        setSyncStatus("Error", "err");
+        log("Error al sincronizar Gist: " + err.message);
+      }
+    }
+
+    function maybeAutoSync(pushLocalChanges) {
+      const cfg = saveSyncConfig();
+      if (cfg.autoSync && cfg.token && cfg.gistId) {
+        syncWithGist(pushLocalChanges);
+      }
+    }
+
+    function renderChart(records) {
+      const svg = $("weightChart");
+      svg.innerHTML = "";
+      if (records.length === 0) return;
+
+      const ordered = [...records].reverse().slice(-30);
+      const weights = ordered.map((r) => r.weightKg);
+      const minW = Math.min(...weights) - 0.5;
+      const maxW = Math.max(...weights) + 0.5;
+      const range = Math.max(1, maxW - minW);
+
+      const W = 800, H = 160, pad = 16;
+      const points = ordered.map((r, i) => {
+        const x = ordered.length === 1 ? W / 2 : pad + (i / (ordered.length - 1)) * (W - pad * 2);
+        const y = H - pad - ((r.weightKg - minW) / range) * (H - pad * 2);
+        return { x, y };
+      });
+
+      if (points.length > 1) {
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        poly.setAttribute("fill", "none");
+        poly.setAttribute("stroke", "#3b82f6");
+        poly.setAttribute("stroke-width", "3");
+        poly.setAttribute("points", points.map((p) => `${p.x},${p.y}`).join(" "));
+        svg.appendChild(poly);
+      }
+
+      for (const p of points) {
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", p.x);
+        c.setAttribute("cy", p.y);
+        c.setAttribute("r", "4.5");
+        c.setAttribute("fill", "#10b981");
+        svg.appendChild(c);
+      }
+    }
+
+    function render() {
+      const records = loadRecords();
+      $("countSpan").textContent = records.length;
+      const tbody = $("historyBody");
+      tbody.innerHTML = "";
+
+      for (const r of records) {
+        const tr = document.createElement("tr");
+        const dateStr = new Date(r.timestamp).toLocaleString("es-AR", {
+          day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit"
+        });
+        tr.innerHTML = `
+          <td>${dateStr}</td>
+          <td><strong>${r.weightKg.toFixed(2)}</strong></td>
+          <td>${r.impedance ?? "--"}</td>
+          <td>${r.bmi ?? "--"}</td>
+          <td>${r.bodyFatPct != null ? r.bodyFatPct + "%" : "--"}</td>
+          <td>${r.leanMassKg ?? "--"}</td>
+          <td>${r.waterPct != null ? r.waterPct + "%" : "--"}</td>
+          <td>${r.bmr ?? "--"}</td>
+          <td>${r.source ?? "--"}</td>
+          <td><button onclick="deleteRecord('${r.id}')" style="padding:4px 8px;font-size:0.75rem;">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      renderChart(records);
+    }
+
+    window.deleteRecord = function (id) {
+      const records = loadRecords().filter((r) => r.id !== id);
+      saveRecords(records);
+      render();
+      maybeAutoSync(true);
+    };
+
+    async function startPassiveScan() {
+      if (!navigator.bluetooth || !navigator.bluetooth.requestLEScan) {
+        setStatus("No soportado", "err");
+        log("requestLEScan no está disponible. Activá chrome://flags/#enable-experimental-web-platform-features o usá Conectar vía GATT.");
+        return;
+      }
+
+      try {
+        setStatus("Escuchando BLE...", "listening");
+        $("btnStop").disabled = false;
+        activeScan = await navigator.bluetooth.requestLEScan({ acceptAllAdvertisements: true });
+        log("Escaneo BLE activo. Subite a la balanza...");
+        navigator.bluetooth.addEventListener("advertisementreceived", onAdvertisement);
+      } catch (err) {
+        setStatus("Error BLE", "err");
+        log("Error al iniciar escaneo: " + err.message);
+      }
+    }
+
+    function onAdvertisement(event) {
+      const name = event.device?.name || "";
+      const has181b = Array.from(event.serviceData.keys()).some((k) => k.toLowerCase().includes("181b"));
+      if (name !== "MIBFS" && name !== "MIBCS" && !has181b) return;
+
+      for (const [uuid, dataView] of event.serviceData.entries()) {
+        if (uuid.toLowerCase().includes("181b") || dataView.byteLength >= 13) {
+          const parsed = parseMiScalePayload(dataView);
+          if (parsed) handleReading(parsed, "BLE");
+        }
+      }
+    }
+
+    async function connectGatt() {
+      if (!navigator.bluetooth) {
+        setStatus("Sin Web Bluetooth", "err");
+        log("Tu navegador no soporta Web Bluetooth. Usá Chrome o Edge.");
+        return;
+      }
+
+      try {
+        setStatus("Buscando balanza...", "listening");
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [0x181b] }, { services: [0x181d] }, { namePrefix: "MIB" }],
+          optionalServices: [0x181b, 0x181d],
+        });
+
+        log(`Dispositivo seleccionado: ${device.name || device.id}`);
+        gattServer = await device.gatt.connect();
+        setStatus("Conectado (GATT)", "ok");
+        $("btnStop").disabled = false;
+
+        let char;
+        try {
+          const svc = await gattServer.getPrimaryService(0x181b);
+          char = await svc.getCharacteristic(0x2a9c);
+        } catch {
+          const svc = await gattServer.getPrimaryService(0x181d);
+          char = await svc.getCharacteristic(0x2a9d);
+        }
+
+        await char.startNotifications();
+        char.addEventListener("characteristicvaluechanged", (e) => {
+          const parsed = parseMiScalePayload(e.target.value);
+          if (parsed) handleReading(parsed, "GATT");
+        });
+        log("Suscripto a notificaciones. Subite a la balanza...");
+      } catch (err) {
+        setStatus("Error GATT", "err");
+        log("Error GATT: " + err.message);
+      }
+    }
+
+    function stopBle() {
+      if (activeScan) {
+        activeScan.stop();
+        activeScan = null;
+        navigator.bluetooth.removeEventListener("advertisementreceived", onAdvertisement);
+      }
+      if (gattServer && gattServer.connected) {
+        gattServer.disconnect();
+        gattServer = null;
+      }
+      $("btnStop").disabled = true;
+      setStatus("Detenido");
+      log("Captura BLE detenida.");
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    $("btnScanPassive").addEventListener("click", startPassiveScan);
+    $("btnConnectGatt").addEventListener("click", connectGatt);
+    $("btnStop").addEventListener("click", stopBle);
+    $("btnSyncNow").addEventListener("click", () => syncWithGist(true));
+
+    ["heightCm", "age", "sex"].forEach((id) => $(id).addEventListener("change", saveProfile));
+    ["gistId", "gistToken", "autoSync"].forEach((id) => $(id).addEventListener("change", saveSyncConfig));
+
+    $("btnAddManual").addEventListener("click", () => {
+      const w = parseFloat($("manualWeight").value);
+      const imp = parseInt($("manualImpedance").value, 10) || null;
+      if (!w || w <= 0) return;
+      addRecord(w, imp, "manual");
+      $("manualWeight").value = "";
+      $("manualImpedance").value = "";
+    });
+
+    $("btnExportCsv").addEventListener("click", () => {
+      const records = loadRecords();
+      if (!records.length) return;
+      const header = "fecha_iso,peso_kg,impedancia_ohm,imc,grasa_pct,masa_magra_kg,agua_pct,bmr_kcal,fuente";
+      const rows = records.map((r) =>
+        [r.timestamp, r.weightKg, r.impedance ?? "", r.bmi ?? "", r.bodyFatPct ?? "", r.leanMassKg ?? "", r.waterPct ?? "", r.bmr ?? "", r.source].join(",")
+      );
+      downloadFile("pesajes_mi_scale_2.csv", [header, ...rows].join("\n"), "text/csv;charset=utf-8");
+    });
+
+    $("btnExportJson").addEventListener("click", () => {
+      const payload = { profile: saveProfile(), records: loadRecords() };
+      downloadFile("pesajes_mi_scale_2.json", JSON.stringify(payload, null, 2), "application/json");
+    });
+
+    $("btnImportJson").addEventListener("click", () => $("importFile").click());
+    $("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const incoming = Array.isArray(parsed) ? parsed : (parsed.records || []);
+        const map = new Map();
+        for (const r of loadRecords()) if (r && r.id) map.set(r.id, r);
+        for (const r of incoming) if (r && r.id) map.set(r.id, r);
+        const merged = Array.from(map.values()).sort(
+          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        );
+        saveRecords(merged);
+        render();
+        maybeAutoSync(true);
+        log(`Importados ${incoming.length} registros.`);
+      } catch (err) {
+        log("Error al importar JSON: " + err.message);
+      }
+      e.target.value = "";
+    });
+
+    $("btnCopyAi").addEventListener("click", async () => {
+      const records = loadRecords();
+      const profile = saveProfile();
+      if (!records.length) return;
+      const text =
+        `Analizá mi evolución de composición corporal (Mi Body Composition Scale 2).\n` +
+        `Perfil: ${profile.sex === "male" ? "Masculino" : "Femenino"}, ${profile.age} años, ${profile.heightCm} cm.\n\n` +
+        `Registros (más reciente primero):\n` +
+        records
+          .map(
+            (r) =>
+              `- ${r.timestamp.slice(0, 16).replace("T", " ")} | Peso: ${r.weightKg} kg | IMC: ${r.bmi} | Grasa: ${r.bodyFatPct ?? "N/A"}% | Masa magra: ${r.leanMassKg ?? "N/A"} kg | Agua: ${r.waterPct ?? "N/A"}% | Impedancia: ${r.impedance ?? "N/A"} Ω`
+          )
+          .join("\n");
+      await navigator.clipboard.writeText(text);
+      log("Resumen copiado al portapapeles listo para pegar en un modelo de IA.");
+    });
+
+    $("btnClear").addEventListener("click", () => {
+      if (confirm("¿Seguro que querés borrar los registros locales de este navegador?")) {
+        saveRecords([]);
+        render();
+      }
+    });
+
+    loadProfile();
+    loadSyncConfig();
+    render();
+    maybeAutoSync(false);
+  </script>
+</body>
+</html>
