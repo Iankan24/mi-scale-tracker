@@ -1,0 +1,5 @@
+bleak
+pystray
+pillow
+customtkinter
+matplotlib
