@@ -4,7 +4,7 @@ Aplicación estática (`index.html`) alojada en GitHub Pages para capturar pesaj
 
 ## Sincronización entre computadoras (GitHub Gist)
 
-1. La app ya viene preconfigurada con el Gist ID privado `be4f8c4523a98401b3a838a9a57f08a9`.
+1. Creá un Gist privado en GitHub y copiá su ID.
 2. En cada computadora donde la abras, pegá un **Personal Access Token** de GitHub con permiso `gist` en la sección **Sincronización Nube**.
 3. El token se guarda únicamente en el `localStorage` de ese navegador. Al pesar o abrir la página, se sincronizan los registros automáticamente.
 
