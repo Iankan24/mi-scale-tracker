@@ -1,6 +1,8 @@
-# Mi Body Composition Scale 2 — Tracker Web (BLE + GitHub Gist)
+# Mi Body Composition Scale 2 — Tracker Desktop & Web (BLE)
 
-Aplicación estática (`index.html`) alojada en GitHub Pages para capturar pesajes de la **Xiaomi Mi Body Composition Scale 2** por **Web Bluetooth**, calcular composición corporal localmente, sincronizar el historial entre computadoras mediante un **GitHub Gist privado** y exportarlo listo para analizar con IA.
+![Mi Scale 2 Desktop App](desktop/assets/screenshot.png)
+
+Aplicación de escritorio en Python (`desktop/app.py`) para Windows 11 con escucha Bluetooth Low Energy (BLE) continua, multi-perfil, gráficos interactivos, metas automáticas, análisis de riesgos y exportación para WhatsApp / IA. Ver documentación técnica completa en [desktop/NOTAS_TECNICAS.md](desktop/NOTAS_TECNICAS.md).
 
 ## Sincronización entre computadoras (GitHub Gist)
 

@@ -1,5 +1,7 @@
 # Mi Body Composition Scale 2 — Notas Técnicas y Registro de Implementación
 
+![Mi Scale 2 Desktop App](assets/screenshot.png)
+
 Documentación técnica de todo lo que se resolvió e implementó para que la app de escritorio (`app.py`) funcione de manera estable en Windows 11 con la balanza **Xiaomi Mi Body Composition Scale 2 (`XMTZC05HM`)**.
 
 ---
